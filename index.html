@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Surprise</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lobster&family=Poppins:wght@300;800&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --red-dk: #BA0025; --red-md: #DC143C; --pink-dk: #EB0674; --pink-lt: #FFB6C1;
+            --neutral-dk: #333; --neutral-md: #999; --neutral-mdlt: lightgray; --neutral-lt: #fff;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1a0a14 0%, #050204 100%);
+            font-family: 'Poppins', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stars {
+            position: absolute; width: 100%; height: 100%;
+            box-shadow: 10vw 20vh #fff, 35vw 15vh #fff, 50vw 40vh #fff, 75vw 25vh #fff, 90vw 10vh #fff, 15vw 85vh #fff, 45vw 75vh #fff, 65vw 95vh #fff;
+            opacity: 0.2; animation: twinkle 4s infinite alternate;
+        }
+
+        .container-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* Wavy Text */
+        .wavy-text { display: block; text-align: center; margin-bottom: 10px; }
+        .wavy-text span {
+            display: inline-block; color: #ffb3d9; font-family: 'Lobster', cursive;
+            text-shadow: 0 0 20px rgba(255, 179, 217, 0.6);
+            animation: waveMotion 2s ease-in-out infinite;
+            animation-delay: calc(0.1s * var(--i));
+        }
+        h1 span { font-size: 2.8rem; }
+        h3 span { font-size: 1.8rem; }
+
+        /* Envelope Styling */
+        .envelope-container { position: relative; height: 350px; width: 350px; margin-bottom: 20px; }
+        
+        /* The Base is z-index 5 */
+        .envelope-base {
+            position: absolute; bottom: 0; height: 180px; width: 100%;
+            border: 1px solid var(--neutral-md); border-radius: 5px;
+            background: var(--neutral-lt); box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 5;
+        }
+
+        /* The Card - starts at z-index 2 (behind), moves to z-index 20 (front) */
+        .message { 
+            text-align: center; position: absolute; bottom: 20px; width: 90%; left: 5%;
+            z-index: 2; transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .message h2 { font-family: 'Lobster'; color: var(--red-dk); font-size: 24px; }
+        
+        /* Class triggered by JS to move card in front of everything */
+        .message-open { 
+            transform: translateY(-160px) scale(1.1); 
+            z-index: 20; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        /* BIG POPPED TEXT - Highest z-index */
+        .pop-text {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%) scale(0);
+            color: #ff4da6; font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 45px;
+            text-shadow: 0 0 10px #fff, 0 0 30px #ff4da6; white-space: nowrap; z-index: 100;
+            transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0;
+            pointer-events: none;
+        }
+        .pop-text.active { transform: translateX(-50%) scale(1); opacity: 1; top: -110px; }
+
+        .heart-btn {
+            position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); 
+            color: var(--red-md); font-size: 55px; z-index: 1000; cursor: pointer; 
+            background: none; border: none;
+        }
+        .heart-btn-text { position: absolute; font-size: 12px; color: #fff; top: 22px; left: 50%; transform: translateX(-50%); }
+        
+        .close-btn {
+            position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+            background: var(--red-md); color: white; padding: 5px 15px; border-radius: 20px;
+            display: none; cursor: pointer; border: none; z-index: 101; font-size: 12px;
+        }
+
+        /* Flap z-index 10 */
+        .envelope-flap { position: absolute; bottom: 40px; height: 280px; width: 100%; z-index: 10; pointer-events: none; }
+        .inner { position: absolute; bottom: 0; left: 0; height: 50%; width: 100%; }
+        .inner-polygon { fill: var(--neutral-lt); stroke: var(--neutral-md); stroke-width: 1; }
+        .inner-open { fill: var(--neutral-mdlt); }
+        .outer { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.3s; }
+        .outer-polygon { fill: var(--neutral-lt); stroke: var(--neutral-md); stroke-width: 1; }
+        .outer-open { opacity: 1; }
+
+        /* Tulips */
+        .garden { display: flex; gap: 40px; margin-top: 10px; align-items: flex-end; }
+        .tulip {
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            animation: flowerSway 4s infinite ease-in-out; transform-origin: bottom;
+        }
+        .tulip-head { position: relative; width: 40px; height: 50px; z-index: 2; }
+        .petal {
+            position: absolute; bottom: 0; background: linear-gradient(to top, #ff4da6, #ffb3d9);
+            border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%;
+            box-shadow: 0 0 15px rgba(255, 77, 166, 0.4);
+        }
+        .petal-main { width: 40px; height: 50px; z-index: 2; left: 0; }
+        .petal-side { width: 32px; height: 42px; z-index: 1; filter: brightness(0.8); }
+        .left { left: -10px; transform: rotate(-15deg); }
+        .right { right: -10px; transform: rotate(15deg); }
+        .stem { width: 5px; height: 80px; background: linear-gradient(to top, #1a3300, #4d9900); border-radius: 2px; }
+
+        /* Hearts */
+        .floating-hearts { position: absolute; width: 100%; top: 0; display: flex; justify-content: center; opacity: 0; z-index: 15; }
+        .animated { animation: launch 3s forwards; opacity: 1; }
+
+        @keyframes waveMotion { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        @keyframes flowerSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+        @keyframes launch { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 100% { transform: translateY(-250px) scale(1.5); opacity: 1; } }
+        @keyframes twinkle { from { opacity: 0.1; } to { opacity: 0.4; } }
+
+        .hide { display: none !important; }
+        .show { display: block !important; }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div class="container-wrapper">
+        <h1 class="wavy-text">
+            <span style="--i:1">H</span><span style="--i:2">a</span><span style="--i:3">p</span><span style="--i:4">p</span><span style="--i:5">y</span>
+            <span>&nbsp;</span><span style="--i:6">V</span><span style="--i:7">a</span><span style="--i:8">l</span><span style="--i:9">e</span><span style="--i:10">n</span><span style="--i:11">t</span><span style="--i:12">i</span><span style="--i:13">n</span><span style="--i:14">e</span><span style="--i:15">'</span><span style="--i:16">s</span>
+        </h1>
+        <h3 class="wavy-text">
+            <span style="--i:5">"</span><span style="--i:6">L</span><span style="--i:7">e</span><span style="--i:8">a</span>
+            <span>&nbsp;</span><span style="--i:9">S</span><span style="--i:10">a</span><span style="--i:11">l</span><span style="--i:12">a</span><span style="--i:13">a</span><span style="--i:14">z</span><span style="--i:15">a</span><span style="--i:16">r</span><span style="--i:17">"</span>
+        </h3>
+
+        <div class="envelope-container">
+            <div class="pop-text" id="pop-text"></div>
+
+            <div class="message" id="msg-card">
+                <h2 id="msg-text">Opening...</h2>
+            </div>
+            
+            <button class="heart-btn" id="h-btn" onclick="toggle()">❤️<span class="heart-btn-text">click</span></button>
+            <button class="close-btn" id="c-btn" onclick="toggle()">Close Envelope</button>
+
+            <div class="envelope-flap">
+                <svg class="inner"><polygon id="ip" class="inner-polygon" points="5,0 345,0 175,145"></polygon></svg>
+                <svg id="op" class="outer"><polygon class="outer-polygon" points="5,150 345,150 175,0"></polygon></svg>
+                <div class="floating-hearts" id="hearts">
+                    <i class="ri-heart-fill" style="color:#ff4da6; font-size: 30px; margin: 0 5px;"></i>
+                    <i class="ri-heart-fill" style="color:#BA0025; font-size: 40px; margin: 0 5px;"></i>
+                    <i class="ri-heart-fill" style="color:#ffb3d9; font-size: 30px; margin: 0 5px;"></i>
+                </div>
+            </div>
+            <div class="envelope-base"></div>
+        </div>
+
+        <div class="garden">
+            <div class="tulip">
+                <div class="tulip-head"><div class="petal petal-side left"></div><div class="petal petal-main"></div><div class="petal petal-side right"></div></div>
+                <div class="stem"></div>
+            </div>
+            <div class="tulip" style="animation-delay:0.5s">
+                <div class="tulip-head"><div class="petal petal-side left"></div><div class="petal petal-main"></div><div class="petal petal-side right"></div></div>
+                <div class="stem"></div>
+            </div>
+            <div class="tulip" style="animation-delay:1s">
+                <div class="tulip-head"><div class="petal petal-side left"></div><div class="petal petal-main"></div><div class="petal petal-side right"></div></div>
+                <div class="stem"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggle() {
+            const ip = document.getElementById('ip');
+            const op = document.getElementById('op');
+            const hBtn = document.getElementById('h-btn');
+            const cBtn = document.getElementById('c-btn');
+            const msgCard = document.getElementById('msg-card');
+            const msgText = document.getElementById('msg-text');
+            const hearts = document.getElementById('hearts');
+            const popText = document.getElementById('pop-text');
+
+            ip.classList.toggle('inner-open');
+            op.classList.toggle('outer-open');
+            hBtn.classList.toggle('hide');
+            cBtn.classList.toggle('show');
+            msgCard.classList.toggle('message-open');
+            hearts.classList.toggle('animated');
+            popText.classList.toggle('active');
+
+            if(msgCard.classList.contains('message-open')) {
+                msgText.innerHTML = "I Love You po! 💌";
+            } else {
+                msgText.innerHTML = "Opening...";
+            }
+        }
+    </script>
+</body>
+</html>
